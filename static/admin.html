@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Administrator – SOBAT DINKES Deli Serdang</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="gov-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-group">
+          <img id="adminLogoPemkab" src="/static/assets/logo-pemkab.png" alt="Logo Pemkab" onerror="this.style.display='none'" />
+          <img id="adminLogoDinkes" src="/static/assets/logo-dinkes.png" alt="Logo Dinkes" onerror="this.style.display='none'" />
+        </div>
+        <div class="brand-text">
+          <h1>Dashboard Administrator – SOBAT DINKES</h1>
+          <p>Monitoring Pertanyaan, Rekap Excel, dan Database Regulasi Kabupaten Deli Serdang</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="/" class="btn btn-outline-white">Halaman Chatbot</a>
+        <button id="logoutBtn" class="btn btn-outline-white hidden" type="button">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <!-- Login Card -->
+    <section id="loginSection" class="card login-box">
+      <h2 style="margin-top:0; color: var(--primary);">Login Administrator</h2>
+      <p style="font-size:0.86rem; color: var(--muted);">Masuk untuk mengelola basis pengetahuan regulasi, verifikasi jawaban, dan ekspor rekapitulasi Excel.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input class="form-control" type="text" id="loginUser" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input class="form-control" type="password" id="loginPass" required />
+        </div>
+        <div id="loginError" style="color: var(--danger); font-size:0.85rem; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Masuk Dashboard</button>
+      </form>
+    </section>
+
+    <!-- Dashboard Content -->
+    <section id="dashboardSection" class="hidden">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h3 style="margin-top:0; color:var(--primary); font-size:1rem;">Grafik Tren Pertanyaan</h3>
+          <div id="trendChart"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0; color:var(--primary); font-size:1rem;">Grafik Kategori Pertanyaan</h3>
+          <div id="categoryChart"></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="questionsTab" type="button">Riwayat Pertanyaan &amp; Excel</button>
+        <button class="tab-btn" data-tab="regulationsTab" type="button">Manajemen Database Regulasi</button>
+        <button class="tab-btn" data-tab="settingsTab" type="button">Logo, Audit Log &amp; Retensi</button>
+      </div>
+
+      <!-- Tab 1: Questions & Excel -->
+      <div id="questionsTab" class="card tab-pane">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3 style="margin:0; color:var(--primary);">Daftar Riwayat Pertanyaan &amp; Jawaban</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" id="exportFilteredBtn">Export Excel (Sesuai Filter)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="exportAllBtn">Export Seluruh Data (.xlsx)</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="fSearch" class="form-control" placeholder="Cari pertanyaan / ID..." />
+          <input type="date" id="fDateFrom" class="form-control" title="Tanggal Dari" />
+          <input type="date" id="fDateTo" class="form-control" title="Tanggal Sampai" />
+          <select id="fKategori" class="form-control">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="fStatus" class="form-control">
+            <option value="">Semua Status Verifikasi</option>
+            <option value="Terverifikasi Sistem">Terverifikasi Sistem</option>
+            <option value="Terverifikasi Petugas">Terverifikasi Petugas</option>
+            <option value="Perlu Verifikasi">Perlu Verifikasi</option>
+            <option value="Belum Diverifikasi">Belum Diverifikasi</option>
+          </select>
+          <select id="fKanal" class="form-control">
+            <option value="">Semua Kanal</option>
+            <option value="Web">Web</option>
+            <option value="Mobile Web">Mobile Web</option>
+          </select>
+          <select id="fSpecial" class="form-control">
+            <option value="">Semua Kondisi</option>
+            <option value="unanswered">Belum Terjawab</option>
+            <option value="followup">Perlu Tindak Lanjut</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" id="applyFilterBtn">Terapkan Filter</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID &amp; Waktu</th>
+                <th>Kategori &amp; Kanal</th>
+                <th>Pertanyaan</th>
+                <th>Jawaban &amp; Dasar Hukum</th>
+                <th>Status &amp; OPD</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="questionsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Regulations -->
+      <div id="regulationsTab" class="card tab-pane hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3 style="margin:0; color:var(--primary);">Manajemen Database Regulasi (PDF / Word)</h3>
+        </div>
+
+        <form id="uploadRegForm" style="background:#f8fbff; border:1px solid var(--border); padding:14px; border-radius:12px; margin-bottom:18px;">
+          <strong style="display:block; margin-bottom:10px; color:var(--primary);">Unggah Dokumen Peraturan Baru</strong>
+          <div class="filter-bar">
+            <input type="text" name="nama_peraturan" class="form-control" placeholder="Nama Peraturan *" required />
+            <input type="text" name="nomor_peraturan" class="form-control" placeholder="Nomor Peraturan" value="-" />
+            <input type="text" name="tahun_peraturan" class="form-control" placeholder="Tahun (mis. 2026)" value="2026" />
+            <select name="jenis_dokumen" class="form-control">
+              <option value="Peraturan Daerah">Peraturan Daerah</option>
+              <option value="Peraturan Bupati" selected>Peraturan Bupati</option>
+              <option value="Keputusan Bupati">Keputusan Bupati</option>
+              <option value="Surat Edaran">Surat Edaran</option>
+              <option value="SOP / Dokumen Resmi">SOP / Dokumen Resmi</option>
+            </select>
+            <input type="text" name="perangkat_daerah" class="form-control" placeholder="Perangkat Daerah Terkait" value="Dinas Kesehatan Kabupaten Deli Serdang" />
+            <input type="date" name="tanggal_berlaku" class="form-control" title="Tanggal Berlaku" />
+            <select name="status_peraturan" class="form-control">
+              <option value="Berlaku" selected>Berlaku</option>
+              <option value="Diubah">Diubah</option>
+              <option value="Dicabut">Dicabut</option>
+              <option value="Tidak Berlaku">Tidak Berlaku</option>
+            </select>
+            <select name="status_verifikasi" class="form-control">
+              <option value="Belum Diverifikasi">Belum Diverifikasi</option>
+              <option value="Terverifikasi">Terverifikasi</option>
+            </select>
+            <input type="file" name="file" class="form-control" accept=".pdf,.docx,.md,.txt" required />
+            <button type="submit" class="btn btn-primary btn-sm">Unggah &amp; Indeks</button>
+          </div>
+          <div id="uploadMsg" style="font-size:0.84rem; color:var(--primary);"></div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Peraturan</th>
+                <th>Nomor &amp; Tahun</th>
+                <th>OPD &amp; Tgl Berlaku</th>
+                <th>Status Peraturan</th>
+                <th>Verifikasi</th>
+                <th>Chunk</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="regulationsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Settings, Logo & Audit -->
+      <div id="settingsTab" class="card tab-pane hidden">
+        <div class="charts-grid">
+          <div>
+            <h3 style="margin-top:0; color:var(--primary);">Ganti Logo Resmi Header</h3>
+            <form id="logoForm">
+              <div class="form-group">
+                <label>Target Logo</label>
+                <select name="target" class="form-control">
+                  <option value="logo_pemkab">Logo Pemkab Deli Serdang</option>
+                  <option value="logo_dinkes">Logo Dinas Kesehatan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Berkas Gambar (PNG/JPG/WEBP/SVG)</label>
+                <input type="file" name="file" class="form-control" accept=".png,.jpg,.jpeg,.webp,.svg" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Perbarui Logo</button>
+              <span id="logoMsg" style="font-size:0.84rem; margin-left:8px;"></span>
+            </form>
+          </div>
+          <div>
+            <h3 style="margin-top:0; color:var(--primary);">Kebijakan Retensi Data</h3>
+            <p style="font-size:0.85rem; color:var(--muted);">Hapus riwayat pertanyaan yang melebihi batas hari penyimpanan sesuai ketentuan.</p>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="number" id="retentionDays" class="form-control" style="max-width:120px;" value="365" min="1" />
+              <button type="button" class="btn btn-danger btn-sm" id="runRetentionBtn">Jalankan Pembersihan</button>
+            </div>
+            <div id="retentionMsg" style="font-size:0.84rem; margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <h3 style="color:var(--primary);">Catatan Aktivitas Administrator (Audit Log)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Admin</th>
+                <th>Aksi</th>
+                <th>Target</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Question Modal -->
+  <div id="editQuestionModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="margin-top:0; color:var(--primary);">Verifikasi &amp; Tindak Lanjut Pertanyaan</h3>
+      <form id="editQuestionForm">
+        <input type="hidden" id="eqId" />
+        <div class="form-group">
+          <label>Status Verifikasi</label>
+          <select id="eqStatus" class="form-control">
+            <option value="Terverifikasi Petugas">Terverifikasi Petugas</option>
+            <option value="Terverifikasi Sistem">Terverifikasi Sistem</option>
+            <option value="Perlu Verifikasi">Perlu Verifikasi</option>
+            <option value="Belum Diverifikasi">Belum Diverifikasi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Perlu Tindak Lanjut OPD?</label>
+          <select id="eqFollowup" class="form-control">
+            <option value="0">Tidak</option>
+            <option value="1">Ya</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Perangkat Daerah Tujuan</label>
+          <input type="text" id="eqOpd" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Petugas Verifikator</label>
+          <input type="text" id="eqVerifier" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Catatan</label>
+          <textarea id="eqNotes" class="form-control" rows="3"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="closeEqModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

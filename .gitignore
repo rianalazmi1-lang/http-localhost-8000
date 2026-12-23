@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.env
+.env.local
+.env.*.local
+*.db
+data/sobat_dinkes.db
+data/uploads/
+.pytest_cache/

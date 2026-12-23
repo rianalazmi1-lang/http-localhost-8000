@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOBAT DINKES – Asisten Informasi Masyarakat Kabupaten Deli Serdang</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="gov-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-group" title="Logo Resmi Pemerintah Kabupaten Deli Serdang">
+          <img id="logoPemkab" src="/static/assets/logo-pemkab.png" alt="Logo Pemkab Deli Serdang" onerror="this.style.display='none'" />
+          <img id="logoDinkes" src="/static/assets/logo-dinkes.png" alt="Logo Dinkes Deli Serdang" onerror="this.style.display='none'" />
+        </div>
+        <div class="brand-text">
+          <h1>SOBAT DINKES</h1>
+          <p>Asisten Informasi Masyarakat Kabupaten Deli Serdang</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="verifiedBadge" class="meta-pill">Memuat basis pengetahuan...</span>
+        <a href="/admin" class="btn btn-outline-white">Dashboard Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <aside class="card sidebar-card">
+      <div class="disclaimer-box" id="disclaimerBox">
+        <strong>Perhatian:</strong> Informasi AI ini bersifat panduan awal berdasarkan dokumen resmi terverifikasi. Untuk urusan yang memerlukan keputusan resmi atau pemeriksaan dokumen pribadi, harap konfirmasi ke perangkat daerah terkait.
+      </div>
+
+      <h2>Pertanyaan Sering Diajukan (FAQ)</h2>
+      <div class="faq-list" id="faqList"></div>
+
+      <div style="margin-top: 16px; font-size: 0.78rem; color: var(--muted);">
+        <strong>Privasi Terjaga:</strong> Jangan mengirimkan NIK, nomor KK, atau data pribadi sensitif ke dalam percakapan ini.
+      </div>
+    </aside>
+
+    <section class="card chat-panel" aria-label="Kolom Percakapan Chatbot">
+      <div class="chat-topbar">
+        <div>
+          <strong style="color: var(--primary);">Layanan Tanya Jawab Resmi</strong>
+          <div style="font-size: 0.78rem; color: var(--muted);">Berbasis Peraturan &amp; Dokumen Resmi Terverifikasi</div>
+        </div>
+        <div class="chat-topbar-inputs">
+          <input type="text" id="namaPenanya" placeholder="Nama Anda (opsional)" maxlength="80" />
+          <select id="kanalPertanyaan" aria-label="Kanal Pertanyaan">
+            <option value="Web">Web</option>
+            <option value="Mobile Web">Mobile Web</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg msg-bot">
+          Selamat datang di <strong>SOBAT DINKES – Asisten Informasi Masyarakat Kabupaten Deli Serdang</strong>.
+          <br /><br />
+          Silakan ajukan pertanyaan mengenai layanan kesehatan, administrasi pemerintahan, kepegawaian, pelayanan publik, atau peraturan resmi Pemerintah Kabupaten Deli Serdang.
+        </div>
+      </div>
+
+      <form class="chat-input-bar" id="chatForm">
+        <input
+          type="text"
+          id="questionInput"
+          placeholder="Ketik pertanyaan Anda di sini (contoh: Bagaimana aturan JKN UHC Prioritas?)..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary" id="sendBtn">Kirim</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/js/chat.js"></script>
+</body>
+</html>

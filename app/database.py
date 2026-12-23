@@ -1,0 +1,139 @@
+"""Manajemen database SQLite untuk SOBAT DINKES."""
+
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Iterator
+
+from app.config import DB_PATH
+
+
+def get_wib_now() -> datetime:
+    """Mengembalikan waktu saat ini dalam WIB (UTC+7)."""
+    return datetime.now(timezone(timedelta(hours=7)))
+
+
+@contextmanager
+def get_db() -> Iterator[sqlite3.Connection]:
+    """Context manager koneksi SQLite dengan row_factory dict-like."""
+    conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def init_db() -> None:
+    """Membuat skema tabel jika belum ada."""
+    with get_db() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS regulations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nama_peraturan TEXT NOT NULL,
+                nomor_peraturan TEXT NOT NULL DEFAULT '-',
+                tahun_peraturan TEXT NOT NULL DEFAULT '-',
+                jenis_dokumen TEXT NOT NULL DEFAULT 'Peraturan',
+                perangkat_daerah TEXT NOT NULL DEFAULT 'Pemerintah Kabupaten Deli Serdang',
+                tanggal_berlaku TEXT DEFAULT '',
+                status_peraturan TEXT NOT NULL DEFAULT 'Berlaku',
+                status_verifikasi TEXT NOT NULL DEFAULT 'Belum Diverifikasi',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                file_name TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                sumber TEXT NOT NULL DEFAULT 'Unggahan Admin',
+                catatan_perubahan TEXT DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS regulation_chunks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                regulation_id INTEGER NOT NULL,
+                chunk_index INTEGER NOT NULL,
+                page_number INTEGER DEFAULT 1,
+                pasal_ref TEXT DEFAULT '',
+                content TEXT NOT NULL,
+                FOREIGN KEY (regulation_id) REFERENCES regulations(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_chunks_reg_id ON regulation_chunks(regulation_id);
+
+            CREATE TABLE IF NOT EXISTS questions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                question_uid TEXT NOT NULL UNIQUE,
+                session_id TEXT NOT NULL,
+                tanggal TEXT NOT NULL,
+                waktu TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                nama_penanya TEXT DEFAULT '',
+                kanal_pertanyaan TEXT NOT NULL DEFAULT 'Web',
+                kategori_pertanyaan TEXT NOT NULL DEFAULT 'Lainnya',
+                isi_pertanyaan TEXT NOT NULL,
+                jawaban_chatbot TEXT NOT NULL,
+                dasar_hukum TEXT DEFAULT '',
+                status_verifikasi TEXT NOT NULL DEFAULT 'Belum Diverifikasi',
+                belum_terjawab INTEGER NOT NULL DEFAULT 0,
+                perlu_tindak_lanjut INTEGER NOT NULL DEFAULT 0,
+                perangkat_daerah_tujuan TEXT DEFAULT '',
+                petugas_verifikator TEXT DEFAULT '',
+                catatan TEXT DEFAULT ''
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_questions_tanggal ON questions(tanggal);
+            CREATE INDEX IF NOT EXISTS idx_questions_kategori ON questions(kategori_pertanyaan);
+
+            CREATE TABLE IF NOT EXISTS activity_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target_type TEXT DEFAULT '',
+                target_id TEXT DEFAULT '',
+                detail TEXT DEFAULT '',
+                ip_address TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """
+        )
+
+
+def log_admin_activity(
+    conn: sqlite3.Connection,
+    username: str,
+    action: str,
+    target_type: str = "",
+    target_id: str = "",
+    detail: str = "",
+    ip_address: str = "",
+) -> None:
+    """Mencatat aktivitas administrator ke tabel audit."""
+    now_iso = get_wib_now().isoformat(timespec="seconds")
+    conn.execute(
+        """
+        INSERT INTO activity_logs (username, action, target_type, target_id, detail, ip_address, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (username, action, target_type, str(target_id), detail, ip_address, now_iso),
+    )
+
+
+def apply_retention_policy(days: int) -> int:
+    """Menghapus riwayat pertanyaan yang lebih tua dari batas retensi (hari)."""
+    if days <= 0:
+        return 0
+    cutoff = (get_wib_now() - timedelta(days=days)).strftime("%Y-%m-%d")
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM questions WHERE tanggal < ?", (cutoff,))
+        return cur.rowcount
