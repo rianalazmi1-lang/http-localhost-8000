@@ -23,7 +23,7 @@ from app.config import (
     STATIC_DIR,
     UPLOAD_DIR,
 )
-from app.database import apply_retention_policy, get_db, get_wib_now, init_db, log_admin_activity
+from app.database import apply_retention_policy, execute_insert, get_db, get_wib_now, init_db, log_admin_activity
 from app.excel_export import build_questions_excel
 from app.ingest import ingest_referensi_folder
 from app.rag import generate_rag_response, index_regulation_file
@@ -482,7 +482,8 @@ async def upload_regulation(
     client_ip = request.client.host if request.client else ""
 
     with get_db() as conn:
-        cur = conn.execute(
+        reg_id = execute_insert(
+            conn,
             """
             INSERT INTO regulations (
                 nama_peraturan, nomor_peraturan, tahun_peraturan, jenis_dokumen,
@@ -506,7 +507,6 @@ async def upload_regulation(
                 now_iso,
             ),
         )
-        reg_id = int(cur.lastrowid)
         log_admin_activity(conn, admin, "UPLOAD_REGULATION", "regulation", str(reg_id), nama_peraturan, client_ip)
 
     chunk_count = index_regulation_file(reg_id, dest_path)

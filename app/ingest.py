@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, Tuple
 
 from app.config import ASSETS_DIR, REFERENSI_DIR
-from app.database import get_db, get_wib_now
+from app.database import execute_insert, get_db, get_wib_now
 from app.rag import index_regulation_file
 
 
@@ -101,7 +101,8 @@ def ingest_referensi_folder() -> Tuple[int, int]:
 
         meta = _parse_metadata_from_filename(fpath)
         with get_db() as conn:
-            cur = conn.execute(
+            reg_id = execute_insert(
+                conn,
                 """
                 INSERT INTO regulations (
                     nama_peraturan, nomor_peraturan, tahun_peraturan, jenis_dokumen,
@@ -122,7 +123,6 @@ def ingest_referensi_folder() -> Tuple[int, int]:
                     now_iso,
                 ),
             )
-            reg_id = int(cur.lastrowid)
 
         try:
             chunks_count = index_regulation_file(reg_id, fpath)

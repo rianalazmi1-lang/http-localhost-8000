@@ -15,6 +15,9 @@ STATIC_DIR = BASE_DIR / "static"
 ASSETS_DIR = (DATA_DIR / "assets") if IS_VERCEL else (STATIC_DIR / "assets")
 SEED_DB_PATH = BASE_DIR / "data" / "seed_sobat_dinkes.db"
 DB_PATH = Path(os.getenv("SOBAT_DB_PATH", str(DATA_DIR / "sobat_dinkes.db")))
+_RAW_PG_URL = (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
+DATABASE_URL = "" if os.getenv("SOBAT_DB_PATH") else _RAW_PG_URL
+IS_POSTGRES = bool(DATABASE_URL.startswith(("postgres://", "postgresql://")))
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
