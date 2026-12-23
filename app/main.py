@@ -2,13 +2,14 @@
 
 import json
 import shutil
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,7 @@ from app.config import (
     CATEGORIES,
     DATA_RETENTION_DAYS,
     DISCLAIMER_TEXT,
+    IS_VERCEL,
     STATIC_DIR,
     UPLOAD_DIR,
 )
@@ -28,11 +30,30 @@ from app.rag import generate_rag_response, index_regulation_file
 from app.security import create_access_token, require_admin, sanitize_pii, verify_password
 
 
+_init_lock = threading.Lock()
+_initialized = False
+
+
+def ensure_initialized() -> None:
+    """Inisialisasi DB & seed data secara aman untuk mode server maupun Vercel Serverless."""
+    global _initialized
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        init_db()
+        with get_db() as conn:
+            reg_count = conn.execute("SELECT COUNT(*) AS c FROM regulations").fetchone()["c"]
+        if reg_count == 0:
+            ingest_referensi_folder()
+        apply_retention_policy(DATA_RETENTION_DAYS)
+        _initialized = True
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
-    ingest_referensi_folder()
-    apply_retention_policy(DATA_RETENTION_DAYS)
+    ensure_initialized()
     yield
 
 
@@ -41,6 +62,12 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def init_middleware(request: Request, call_next):
+    ensure_initialized()
+    return await call_next(request)
 
 
 # -------------------- Models --------------------
@@ -581,7 +608,7 @@ async def upload_logo(
     filename = f"custom_{target}{ext}"
     dest = ASSETS_DIR / filename
     dest.write_bytes(await file.read())
-    url_path = f"/static/assets/{filename}"
+    url_path = f"/api/custom-assets/{filename}" if IS_VERCEL else f"/static/assets/{filename}"
     now_iso = get_wib_now().isoformat(timespec="seconds")
     client_ip = request.client.host if request.client else ""
 
@@ -616,6 +643,15 @@ def run_retention_cleanup(
     with get_db() as conn:
         log_admin_activity(conn, admin, "RETENTION_CLEANUP", "questions", str(days), f"Hapus {deleted} data > {days} hari", client_ip)
     return {"deleted_rows": deleted, "retention_days": days}
+
+
+@app.get("/api/custom-assets/{filename}")
+def serve_custom_asset(filename: str) -> FileResponse:
+    safe_name = Path(filename).name
+    target = ASSETS_DIR / safe_name
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Aset tidak ditemukan.")
+    return FileResponse(str(target))
 
 
 # -------------------- Static & Frontend --------------------

@@ -1,11 +1,12 @@
 """Manajemen database SQLite untuk SOBAT DINKES."""
 
+import shutil
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Iterator
 
-from app.config import DB_PATH
+from app.config import DB_PATH, SEED_DB_PATH
 
 
 def get_wib_now() -> datetime:
@@ -30,7 +31,11 @@ def get_db() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
-    """Membuat skema tabel jika belum ada."""
+    """Membuat skema tabel jika belum ada, atau menyalin seed database untuk cold start cepat."""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not DB_PATH.exists() and SEED_DB_PATH.exists():
+        shutil.copy2(SEED_DB_PATH, DB_PATH)
+
     with get_db() as conn:
         conn.executescript(
             """

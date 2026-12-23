@@ -5,7 +5,7 @@ __pycache__/
 .env
 .env.local
 .env.*.local
-*.db
 data/sobat_dinkes.db
+data/test_sobat_dinkes.db
 data/uploads/
 .pytest_cache/

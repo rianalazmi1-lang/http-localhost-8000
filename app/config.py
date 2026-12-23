@@ -7,11 +7,13 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+DATA_DIR = Path("/tmp/sobat_dinkes_data") if IS_VERCEL else (BASE_DIR / "data")
 UPLOAD_DIR = DATA_DIR / "uploads"
 REFERENSI_DIR = BASE_DIR / "Referensi"
 STATIC_DIR = BASE_DIR / "static"
-ASSETS_DIR = STATIC_DIR / "assets"
+ASSETS_DIR = (DATA_DIR / "assets") if IS_VERCEL else (STATIC_DIR / "assets")
+SEED_DB_PATH = BASE_DIR / "data" / "seed_sobat_dinkes.db"
 DB_PATH = Path(os.getenv("SOBAT_DB_PATH", str(DATA_DIR / "sobat_dinkes.db")))
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
